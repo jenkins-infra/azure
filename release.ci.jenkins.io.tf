@@ -211,7 +211,7 @@ resource "azurerm_network_security_rule" "allow_in_https_from_release_sponsored_
 resource "azurerm_user_assigned_identity" "release_ci_jenkins_io_azurevm_agents_jenkins_sponsored" {
   provider = azurerm.jenkins-sponsored
 
-  name                = "release-ci-jenkins-io-agents-sponsored"
+  name                = "release-ci-jenkins-io-azurevm-agents-sponsored"
   location            = azurerm_resource_group.release_ci_jenkins_io_sponsored_commons.location
   resource_group_name = azurerm_resource_group.release_ci_jenkins_io_sponsored_commons.name
 }
