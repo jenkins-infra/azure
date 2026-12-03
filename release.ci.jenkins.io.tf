@@ -123,7 +123,7 @@ resource "azurerm_role_assignment" "release_ci_jenkins_io_azurevm_agents_write_b
 resource "azurerm_role_assignment" "release_ci_jenkins_io_agents_sponsored_cache_east_us_2_fileshare_reader" {
   provider = azurerm.jenkins-sponsored
 
-  scope = azurerm_storage_account.cache_east_us_2.id
+  scope                = azurerm_storage_account.cache_east_us_2.id
   role_definition_name = "Storage File Data Privileged Reader"
   principal_id         = azurerm_user_assigned_identity.release_ci_jenkins_io_agents_sponsored.principal_id
 }
@@ -238,7 +238,7 @@ module "release_ci_jenkins_io_azurevm_agents_jenkins_sponsored" {
   ephemeral_agents_network_name    = data.azurerm_subnet.release_ci_jenkins_io_sponsored_ephemeral_agents.virtual_network_name
   ephemeral_agents_subnet_name     = data.azurerm_subnet.release_ci_jenkins_io_sponsored_ephemeral_agents.name
   use_vnet_common_nsg              = true
-  controller_ips                   = concat(
+  controller_ips = concat(
     data.azurerm_subnet.privatek8s_sponsored_release_ci_jenkins_io_controller.address_prefixes, # Controller pod requests are using SNAT (changing internal outbound IPs) to reach the other subnet
   )
   controller_service_principal_ids = [azurerm_user_assigned_identity.release_ci_jenkins_io_controller_sponsored.principal_id]
@@ -260,7 +260,7 @@ resource "azurerm_role_assignment" "release_ci_jenkins_io_azurevm_agents_jenkins
 resource "azurerm_role_assignment" "release_ci_jenkins_io_azurevm_agents_jenkins_sponsored_cache_east_us_2_fileshare_reader" {
   provider = azurerm.jenkins-sponsored
 
-  scope = azurerm_storage_account.cache_east_us_2.id
+  scope                = azurerm_storage_account.cache_east_us_2.id
   role_definition_name = "Storage File Data Privileged Reader"
   principal_id         = azurerm_user_assigned_identity.release_ci_jenkins_io_azurevm_agents_jenkins_sponsored.principal_id
 }
