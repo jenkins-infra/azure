@@ -179,7 +179,7 @@ module "releasecijenkinsiosponsored_acr_pe" {
 resource "azurerm_network_security_rule" "allow_out_https_from_release_sponsored_vnet_to_acr" {
   provider = azurerm.jenkins-sponsored
 
-  name                         = "allow-out-https-from-sponsored-vnet-to-acr"
+  name                         = "allow-out-https-from-releaseci-agents-sponsored-vnet-to-acr"
   priority                     = 4052
   direction                    = "Outbound"
   access                       = "Allow"
@@ -194,7 +194,7 @@ resource "azurerm_network_security_rule" "allow_out_https_from_release_sponsored
 resource "azurerm_network_security_rule" "allow_in_https_from_release_sponsored_vnet_to_acr" {
   provider = azurerm.jenkins-sponsored
 
-  name                         = "allow-in-https-from-sponsored-vnet-to-acr"
+  name                         = "allow-in-https-from-releaseci-agents-sponsored-vnet-to-acr"
   priority                     = 4052
   direction                    = "Inbound"
   access                       = "Allow"
@@ -207,19 +207,11 @@ resource "azurerm_network_security_rule" "allow_in_https_from_release_sponsored_
   network_security_group_name  = data.azurerm_network_security_group.release_ci_jenkins_io_sponsored_vnet.name
 }
 
-# Resource for the agent "UAID" (User Assigned IDentity) allowing credential-less access to other Azure resources from agent VMs
-resource "azurerm_user_assigned_identity" "release_ci_jenkins_io_azurevm_agents_jenkins_sponsored" {
-  provider = azurerm.jenkins-sponsored
-
-  name                = "release-ci-jenkins-io-azurevm-agents-sponsored"
-  location            = azurerm_resource_group.release_ci_jenkins_io_sponsored_commons.location
-  resource_group_name = azurerm_resource_group.release_ci_jenkins_io_sponsored_commons.name
-}
 # The controller UAID need permissions to assign the agent UAID (distinct from controller's) to VM agents - https://plugins.jenkins.io/azure-vm-agents/#plugin-content-roles-required-by-feature
 resource "azurerm_role_assignment" "release_ci_jenkins_io_operate_agent_identity_jenkins_sponsored" {
   provider = azurerm.jenkins-sponsored
 
-  scope                = azurerm_user_assigned_identity.release_ci_jenkins_io_azurevm_agents_jenkins_sponsored.id
+  scope                = azurerm_user_assigned_identity.release_ci_jenkins_io_agents_sponsored.id
   role_definition_name = "Managed Identity Operator"
   principal_id         = azurerm_user_assigned_identity.release_ci_jenkins_io_controller_sponsored.principal_id
 }
@@ -249,22 +241,6 @@ module "release_ci_jenkins_io_azurevm_agents_jenkins_sponsored" {
     privatevpn_subnet = data.azurerm_subnet.private_vnet_data_tier.address_prefixes
   }
 }
-resource "azurerm_role_assignment" "release_ci_jenkins_io_azurevm_agents_jenkins_sponsored_write_buildsreports_share" {
-  provider = azurerm.jenkins-sponsored
-  scope    = azurerm_storage_account.builds_reports_jenkins_io.id
-  # Allow writing
-  role_definition_name = "Storage File Data Privileged Contributor"
-  principal_id         = azurerm_user_assigned_identity.release_ci_jenkins_io_azurevm_agents_jenkins_sponsored.principal_id
-}
-# Allow to read from US East 2 cache fileshare
-resource "azurerm_role_assignment" "release_ci_jenkins_io_azurevm_agents_jenkins_sponsored_cache_east_us_2_fileshare_reader" {
-  provider = azurerm.jenkins-sponsored
-
-  scope                = azurerm_storage_account.cache_east_us_2.id
-  role_definition_name = "Storage File Data Privileged Reader"
-  principal_id         = azurerm_user_assigned_identity.release_ci_jenkins_io_azurevm_agents_jenkins_sponsored.principal_id
-}
-
 resource "azurerm_role_definition" "release_ci_jenkins_io_controller_vnet_sponsored_reader" {
   provider = azurerm.jenkins-sponsored
   name     = "Read-release-ci-jenkins-io-sponsored-VNET"
