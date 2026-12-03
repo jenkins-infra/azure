@@ -221,7 +221,7 @@ resource "azurerm_role_assignment" "release_ci_jenkins_io_operate_agent_identity
 
   scope                = azurerm_user_assigned_identity.release_ci_jenkins_io_azurevm_agents_jenkins_sponsored.id
   role_definition_name = "Managed Identity Operator"
-  principal_id         = module.release_ci_jenkins_io_sponsored.controller_service_principal_id
+  principal_id         = azurerm_user_assigned_identity.release_ci_jenkins_io_controller_sponsored.principal_id
 }
 ####################################################################################
 ## Agents resources in the sponsored subscription
@@ -238,8 +238,10 @@ module "release_ci_jenkins_io_azurevm_agents_jenkins_sponsored" {
   ephemeral_agents_network_name    = data.azurerm_subnet.release_ci_jenkins_io_sponsored_ephemeral_agents.virtual_network_name
   ephemeral_agents_subnet_name     = data.azurerm_subnet.release_ci_jenkins_io_sponsored_ephemeral_agents.name
   use_vnet_common_nsg              = true
-  controller_ips                   = compact([module.release_ci_jenkins_io_sponsored.controller_public_ipv4])
-  controller_service_principal_ids = [module.release_ci_jenkins_io_sponsored.controller_service_principal_id]
+  controller_ips                   = concat(
+    data.azurerm_subnet.privatek8s_sponsored_release_ci_jenkins_io_controller.address_prefixes, # Controller pod requests are using SNAT (changing internal outbound IPs) to reach the other subnet
+  )
+  controller_service_principal_ids = [azurerm_user_assigned_identity.release_ci_jenkins_io_controller_sponsored.principal_id]
   default_tags                     = local.default_tags
   storage_account_name             = "releaseciagentssponso" # Max 24 chars
 
@@ -276,5 +278,5 @@ resource "azurerm_role_assignment" "release_controller_vnet_jenkins_sponsored_re
   provider           = azurerm.jenkins-sponsored
   scope              = data.azurerm_virtual_network.release_ci_jenkins_io_sponsored.id
   role_definition_id = azurerm_role_definition.release_ci_jenkins_io_controller_vnet_sponsored_reader.role_definition_resource_id
-  principal_id       = module.release_ci_jenkins_io_sponsored.controller_service_principal_id
+  principal_id       = azurerm_user_assigned_identity.release_ci_jenkins_io_controller_sponsored.principal_id
 }
