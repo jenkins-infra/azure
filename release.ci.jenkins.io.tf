@@ -136,3 +136,147 @@ resource "azurerm_role_assignment" "release_ci_jenkins_io_agents_read_prodreleas
   role_definition_name = "Reader"
   principal_id         = azurerm_user_assigned_identity.release_ci_jenkins_io_agents_sponsored.principal_id
 }
+
+####################################################################################
+## Common resources (endpoint, DNS, etc.) in the sponsored subscription
+####################################################################################
+resource "azurerm_resource_group" "release_ci_jenkins_io_sponsored_commons" {
+  provider = azurerm.jenkins-sponsored
+  name     = "release-ci-jenkins-io-sponsored-commons"
+  location = var.location
+  tags     = local.default_tags
+}
+# Managed in jenkins-infra/azure-net with vnet and subnets
+data "azurerm_network_security_group" "release_ci_jenkins_io_sponsored_vnet" {
+  provider = azurerm.jenkins-sponsored
+
+  name                = "release-ci-jenkins-io-sponsored-vnet"
+  resource_group_name = data.azurerm_subnet.release_ci_jenkins_io_sponsored_ephemeral_agents.resource_group_name
+}
+
+# Allow access to the private Azure Container Registry through an Azure Private Endpoint NIC
+module "releasecijenkinsiosponsored_acr_pe" {
+  source = "./modules/azure-container-registry-private-links"
+
+  providers = {
+    azurerm     = azurerm.jenkins-sponsored
+    azurerm.acr = azurerm
+  }
+
+  name = "releasecijenkinsiosponsored"
+
+  acr_name     = azurerm_container_registry.dockerhub_mirror.name
+  acr_location = azurerm_container_registry.dockerhub_mirror.location
+  acr_rg_name  = azurerm_container_registry.dockerhub_mirror.resource_group_name
+
+  subnet_name  = data.azurerm_subnet.release_ci_jenkins_io_sponsored_commons.name
+  vnet_name    = data.azurerm_virtual_network.release_ci_jenkins_io_sponsored.name
+  vnet_rg_name = data.azurerm_virtual_network.release_ci_jenkins_io_sponsored.resource_group_name
+
+  default_tags = local.default_tags
+}
+## Allow access to/from Private Endpoint
+resource "azurerm_network_security_rule" "allow_out_https_from_release_sponsored_vnet_to_acr" {
+  provider = azurerm.jenkins-sponsored
+
+  name                         = "allow-out-https-from-sponsored-vnet-to-acr"
+  priority                     = 4052
+  direction                    = "Outbound"
+  access                       = "Allow"
+  protocol                     = "Tcp"
+  source_port_range            = "*"
+  destination_port_range       = "443"
+  source_address_prefixes      = data.azurerm_virtual_network.release_ci_jenkins_io_sponsored.address_space
+  destination_address_prefixes = split(",", module.releasecijenkinsiosponsored_acr_pe.private_endpoint_nic_ip_addresses)
+  resource_group_name          = data.azurerm_network_security_group.release_ci_jenkins_io_sponsored_vnet.resource_group_name
+  network_security_group_name  = data.azurerm_network_security_group.release_ci_jenkins_io_sponsored_vnet.name
+}
+resource "azurerm_network_security_rule" "allow_in_https_from_release_sponsored_vnet_to_acr" {
+  provider = azurerm.jenkins-sponsored
+
+  name                         = "allow-in-https-from-sponsored-vnet-to-acr"
+  priority                     = 4052
+  direction                    = "Inbound"
+  access                       = "Allow"
+  protocol                     = "Tcp"
+  source_port_range            = "*"
+  destination_port_range       = "443"
+  source_address_prefixes      = data.azurerm_virtual_network.release_ci_jenkins_io_sponsored.address_space
+  destination_address_prefixes = split(",", module.releasecijenkinsiosponsored_acr_pe.private_endpoint_nic_ip_addresses)
+  resource_group_name          = data.azurerm_network_security_group.release_ci_jenkins_io_sponsored_vnet.resource_group_name
+  network_security_group_name  = data.azurerm_network_security_group.release_ci_jenkins_io_sponsored_vnet.name
+}
+
+# Resource for the agent "UAID" (User Assigned IDentity) allowing credential-less access to other Azure resources from agent VMs
+resource "azurerm_user_assigned_identity" "release_ci_jenkins_io_azurevm_agents_jenkins_sponsored" {
+  provider = azurerm.jenkins-sponsored
+
+  name                = "release-ci-jenkins-io-azurevm-agents-sponsored"
+  location            = azurerm_resource_group.release_ci_jenkins_io_sponsored_commons.location
+  resource_group_name = azurerm_resource_group.release_ci_jenkins_io_sponsored_commons.name
+}
+# The controller UAID need permissions to assign the agent UAID (distinct from controller's) to VM agents - https://plugins.jenkins.io/azure-vm-agents/#plugin-content-roles-required-by-feature
+resource "azurerm_role_assignment" "release_ci_jenkins_io_operate_agent_identity_jenkins_sponsored" {
+  provider = azurerm.jenkins-sponsored
+
+  scope                = azurerm_user_assigned_identity.release_ci_jenkins_io_azurevm_agents_jenkins_sponsored.id
+  role_definition_name = "Managed Identity Operator"
+  principal_id         = azurerm_user_assigned_identity.release_ci_jenkins_io_controller_sponsored.principal_id
+}
+####################################################################################
+## Agents resources in the sponsored subscription
+####################################################################################
+module "release_ci_jenkins_io_azurevm_agents_jenkins_sponsored" {
+  providers = {
+    azurerm = azurerm.jenkins-sponsored
+  }
+  source = "./modules/azure-jenkinsinfra-azurevm-agents"
+
+  service_fqdn                     = local.release_ci_jenkins_io_fqdn
+  service_short_stripped_name      = local.release_ci_jenkins_io_service_short_stripped_name
+  ephemeral_agents_network_rg_name = data.azurerm_subnet.release_ci_jenkins_io_sponsored_ephemeral_agents.resource_group_name
+  ephemeral_agents_network_name    = data.azurerm_subnet.release_ci_jenkins_io_sponsored_ephemeral_agents.virtual_network_name
+  ephemeral_agents_subnet_name     = data.azurerm_subnet.release_ci_jenkins_io_sponsored_ephemeral_agents.name
+  use_vnet_common_nsg              = true
+  controller_ips                   = concat(
+    data.azurerm_subnet.privatek8s_sponsored_release_ci_jenkins_io_controller.address_prefixes, # Controller pod requests are using SNAT (changing internal outbound IPs) to reach the other subnet
+  )
+  controller_service_principal_ids = [azurerm_user_assigned_identity.release_ci_jenkins_io_controller_sponsored.principal_id]
+  default_tags                     = local.default_tags
+  storage_account_name             = "releaseciagentssponso" # Max 24 chars
+
+  jenkins_infra_ips = {
+    privatevpn_subnet = data.azurerm_subnet.private_vnet_data_tier.address_prefixes
+  }
+}
+resource "azurerm_role_assignment" "release_ci_jenkins_io_azurevm_agents_jenkins_sponsored_write_buildsreports_share" {
+  provider = azurerm.jenkins-sponsored
+  scope    = azurerm_storage_account.builds_reports_jenkins_io.id
+  # Allow writing
+  role_definition_name = "Storage File Data Privileged Contributor"
+  principal_id         = azurerm_user_assigned_identity.release_ci_jenkins_io_azurevm_agents_jenkins_sponsored.principal_id
+}
+# Allow to read from US East 2 cache fileshare
+resource "azurerm_role_assignment" "release_ci_jenkins_io_azurevm_agents_jenkins_sponsored_cache_east_us_2_fileshare_reader" {
+  provider = azurerm.jenkins-sponsored
+
+  scope = azurerm_storage_account.cache_east_us_2.id
+  role_definition_name = "Storage File Data Privileged Reader"
+  principal_id         = azurerm_user_assigned_identity.release_ci_jenkins_io_azurevm_agents_jenkins_sponsored.principal_id
+}
+
+resource "azurerm_role_definition" "release_ci_jenkins_io_controller_vnet_sponsored_reader" {
+  provider = azurerm.jenkins-sponsored
+  name     = "Read-release-ci-jenkins-io-sponsored-VNET"
+  scope    = data.azurerm_virtual_network.release_ci_jenkins_io_sponsored.id
+
+  permissions {
+    actions = ["Microsoft.Network/virtualNetworks/read"]
+  }
+}
+resource "azurerm_role_assignment" "release_controller_vnet_jenkins_sponsored_reader" {
+  provider           = azurerm.jenkins-sponsored
+  scope              = data.azurerm_virtual_network.release_ci_jenkins_io_sponsored.id
+  role_definition_id = azurerm_role_definition.release_ci_jenkins_io_controller_vnet_sponsored_reader.role_definition_resource_id
+  principal_id       = azurerm_user_assigned_identity.release_ci_jenkins_io_controller_sponsored.principal_id
+}

@@ -378,9 +378,10 @@ locals {
         data.azurerm_subnet.privatek8s_sponsored_release_ci_jenkins_io_controller.id,
       ],
       "agents" = [
-        # Sponsored subscription
+        # VM agents (Jenkins Sponsored subscription)
+        data.azurerm_subnet.release_ci_jenkins_io_sponsored_ephemeral_agents.id,
+        # Container agents (Jenkins Sponsored subscription)
         data.azurerm_subnet.privatek8s_sponsored_release_ci_jenkins_io_agents.id,
-
       ],
     },
     "infra.ci.jenkins.io" = {
@@ -413,7 +414,10 @@ locals {
     }
   }
 
-  infra_ci_jenkins_io_fqdn                        = "infra.ci.jenkins.io"
-  infra_ci_jenkins_io_service_short_name          = trimprefix(trimprefix(local.infra_ci_jenkins_io_fqdn, "jenkins.io"), ".")
-  infra_ci_jenkins_io_service_short_stripped_name = replace(local.infra_ci_jenkins_io_service_short_name, ".", "-")
+  infra_ci_jenkins_io_fqdn                          = "infra.ci.jenkins.io"
+  infra_ci_jenkins_io_service_short_name            = trimprefix(trimprefix(local.infra_ci_jenkins_io_fqdn, "jenkins.io"), ".")
+  infra_ci_jenkins_io_service_short_stripped_name   = replace(local.infra_ci_jenkins_io_service_short_name, ".", "-")
+  release_ci_jenkins_io_fqdn                        = "release.ci.jenkins.io"
+  release_ci_jenkins_io_service_short_name          = trimprefix(trimprefix(local.release_ci_jenkins_io_fqdn, "jenkins.io"), ".")
+  release_ci_jenkins_io_service_short_stripped_name = replace(local.release_ci_jenkins_io_service_short_name, ".", "-")
 }

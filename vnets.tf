@@ -23,6 +23,10 @@ data "azurerm_resource_group" "cert_ci_jenkins_io_sponsored" {
   provider = azurerm.jenkins-sponsored
   name     = "cert-ci-jenkins-io-sponsored"
 }
+data "azurerm_resource_group" "release_ci_jenkins_io_sponsored" {
+  provider = azurerm.jenkins-sponsored
+  name     = "release-ci-jenkins-io-sponsored"
+}
 data "azurerm_resource_group" "trusted_ci_jenkins_io_sponsored" {
   provider = azurerm.jenkins-sponsored
   name     = "trusted-ci-jenkins-io-sponsored"
@@ -58,6 +62,11 @@ data "azurerm_virtual_network" "cert_ci_jenkins_io_sponsored" {
   provider            = azurerm.jenkins-sponsored
   name                = "${data.azurerm_resource_group.cert_ci_jenkins_io_sponsored.name}-vnet"
   resource_group_name = data.azurerm_resource_group.cert_ci_jenkins_io_sponsored.name
+}
+data "azurerm_virtual_network" "release_ci_jenkins_io_sponsored" {
+  provider            = azurerm.jenkins-sponsored
+  name                = "${data.azurerm_resource_group.release_ci_jenkins_io_sponsored.name}-vnet"
+  resource_group_name = data.azurerm_resource_group.release_ci_jenkins_io_sponsored.name
 }
 data "azurerm_virtual_network" "trusted_ci_jenkins_io_sponsored" {
   provider            = azurerm.jenkins-sponsored
@@ -150,6 +159,18 @@ data "azurerm_subnet" "trusted_ci_jenkins_io_sponsored_controller" {
   name                 = "${data.azurerm_virtual_network.trusted_ci_jenkins_io_sponsored.name}-controller"
   virtual_network_name = data.azurerm_virtual_network.trusted_ci_jenkins_io_sponsored.name
   resource_group_name  = data.azurerm_virtual_network.trusted_ci_jenkins_io_sponsored.resource_group_name
+}
+data "azurerm_subnet" "release_ci_jenkins_io_sponsored_ephemeral_agents" {
+  provider             = azurerm.jenkins-sponsored
+  name                 = "${data.azurerm_virtual_network.release_ci_jenkins_io_sponsored.name}-ephemeral-agents"
+  virtual_network_name = data.azurerm_virtual_network.release_ci_jenkins_io_sponsored.name
+  resource_group_name  = data.azurerm_virtual_network.release_ci_jenkins_io_sponsored.resource_group_name
+}
+data "azurerm_subnet" "release_ci_jenkins_io_sponsored_commons" {
+  provider             = azurerm.jenkins-sponsored
+  name                 = "${data.azurerm_virtual_network.release_ci_jenkins_io_sponsored.name}-commons"
+  virtual_network_name = data.azurerm_virtual_network.release_ci_jenkins_io_sponsored.name
+  resource_group_name  = data.azurerm_virtual_network.release_ci_jenkins_io_sponsored.resource_group_name
 }
 data "azurerm_subnet" "privatek8s_sponsored_commons" {
   provider             = azurerm.jenkins-sponsored
