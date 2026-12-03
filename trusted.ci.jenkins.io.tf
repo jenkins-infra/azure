@@ -324,7 +324,7 @@ resource "azurerm_role_assignment" "trusted_ci_jenkins_io_azurevm_agents_jenkins
 resource "azurerm_role_assignment" "trusted_ci_jenkins_io_azurevm_agents_jenkins_sponsored_cache_east_us_2_fileshare_reader" {
   provider = azurerm.jenkins-sponsored
 
-  scope = azurerm_storage_account.cache_east_us_2.id
+  scope                = azurerm_storage_account.cache_east_us_2.id
   role_definition_name = "Storage File Data Privileged Reader"
   principal_id         = azurerm_user_assigned_identity.trusted_ci_jenkins_io_azurevm_agents_jenkins_sponsored.principal_id
 }
