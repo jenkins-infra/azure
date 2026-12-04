@@ -550,6 +550,15 @@ resource "kubernetes_service_account_v1" "privatek8s_sponsored_release_ci_jenkin
     }
   }
 }
+resource "azurerm_federated_identity_credential" "privatek8s_sponsored_release_ci_jenkins_io_controller" {
+  provider = azurerm.jenkins-sponsored
+
+  name                      = "privatek8s-${kubernetes_service_account_v1.privatek8s_sponsored_release_ci_jenkins_io_controller.metadata[0].name}"
+  audience                  = ["api://AzureADTokenExchange"]
+  issuer                    = azurerm_kubernetes_cluster.privatek8s_sponsored.oidc_issuer_url
+  user_assigned_identity_id = azurerm_user_assigned_identity.release_ci_jenkins_io_controller_sponsored.id
+  subject                   = "system:serviceaccount:${kubernetes_namespace_v1.privatek8s_sponsored["release-ci-jenkins-io"].metadata[0].name}:${kubernetes_service_account_v1.privatek8s_sponsored_release_ci_jenkins_io_controller.metadata[0].name}"
+}
 resource "azurerm_federated_identity_credential" "privatek8s_sponsored_release_ci_jenkins_io_agents" {
   provider = azurerm.jenkins-sponsored
 
