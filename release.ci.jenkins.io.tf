@@ -256,3 +256,10 @@ resource "azurerm_role_assignment" "release_controller_vnet_jenkins_sponsored_re
   role_definition_id = azurerm_role_definition.release_ci_jenkins_io_controller_vnet_sponsored_reader.role_definition_resource_id
   principal_id       = azurerm_user_assigned_identity.release_ci_jenkins_io_controller_sponsored.principal_id
 }
+
+resource "azurerm_role_assignment" "release_ci_jenkins_io_sponsored_allow_packer_sponsored" {
+  provider             = azurerm.jenkins-sponsored
+  scope                = azurerm_resource_group.packer_images_sponsored["prod"].id
+  role_definition_name = "Reader"
+  principal_id         = azurerm_user_assigned_identity.release_ci_jenkins_io_controller_sponsored.principal_id
+}
