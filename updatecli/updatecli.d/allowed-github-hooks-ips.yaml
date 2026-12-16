@@ -1,0 +1,48 @@
+name: Update allowed GitHub hooks IPs
+
+scms:
+  default:
+    kind: github
+    spec:
+      user: "{{ .github.user }}"
+      email: "{{ .github.email }}"
+      owner: "{{ .github.owner }}"
+      repository: "{{ .github.repository }}"
+      token: "{{ requiredEnv .github.token }}"
+      username: "{{ .github.username }}"
+      branch: "{{ .github.branch }}"
+
+sources:
+  githubHooksIpV4:
+    kind: shell
+    name: get GitHub hooks IPv4s
+    spec:
+      command: curl --silent --show-error https://api.github.com/meta | jq -r '.hooks | map(select(contains(":") | not)) | sort | join(",")'
+  githubHooksIpV4YamlArray:
+    kind: shell
+    dependson:
+      - githubHooksIpV4
+    name: Format the IP list
+    spec:
+      command: echo {{ source `githubHooksIpV4` }} | sed 's/,/", "/g'
+
+targets:
+  updateLocalData:
+    name: Update GitHub Webhooks allowed IPs in local data
+    kind: yaml
+    sourceid: githubHooksIpV4
+    scmid: default
+    spec:
+      file: ./locals-data.yaml
+      key: $.github_ips.webhooks
+
+actions:
+  default:
+    kind: github/pullrequest
+    scmid: default
+    title: Update allowed GitHub hooks IPs for Puppet VM
+    spec:
+      labels:
+        - github
+        - puppet.jenkins.io
+        - github-hooks-ips
