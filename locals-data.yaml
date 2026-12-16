@@ -14,3 +14,8 @@ outbound_ips:
     - 20.65.112.39
     - 20.97.161.208
     - 52.251.34.201
+# Ref. https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-githubs-ip-addresses
+
+github_ips:
+  # Only IPv4 for webhooks (no inbound IPv6). Specified as a string (easier with updatecli)
+  webhooks: 140.82.112.0/20,143.55.64.0/20,185.199.108.0/22,192.30.252.0/22
