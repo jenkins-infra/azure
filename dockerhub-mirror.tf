@@ -81,11 +81,6 @@ resource "azurerm_container_registry_cache_rule" "mirror_cache_rules" {
       source = "docker.io/moby/*"
       target = "moby/*"
     }
-    # Also used on AWS (ci.jenkins.io)
-    "dockerhub-jenkinsciinfra-jau-2204" = {
-      source = "docker.io/jenkinsciinfra/jenkins-agent-ubuntu-22.04"
-      target = "jenkinsciinfra/jenkins-agent-ubuntu-22.04"
-    }
     "dockerhub-jenkinsciinfra-jau-2604" = {
       source = "docker.io/jenkinsciinfra/jenkins-agent-ubuntu-26.04"
       target = "jenkinsciinfra/jenkins-agent-ubuntu-26.04"
