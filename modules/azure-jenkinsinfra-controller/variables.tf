@@ -77,7 +77,7 @@ variable "controller_data_disk_type" {
 
 variable "controller_os_disk_size_gb" {
   type    = number
-  default = 32 # Minimal size for Ubuntu 22.04 official image
+  default = 32 # Minimal size for Ubuntu official image
 }
 
 variable "jenkins_infra_ips" {
