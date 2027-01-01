@@ -4,20 +4,20 @@ locals {
   shared_galleries = {
     "dev" = {
       description = "Shared images built by pull requests in jenkins-infra/packer-images (consider it untrusted)."
-      images      = ["ubuntu-22.04-amd64", "ubuntu-22.04-arm64", "ubuntu-26.04-amd64", "ubuntu-26.04-arm64", "windows-2025-amd64"]
+      images      = ["ubuntu-26.04-amd64", "ubuntu-26.04-arm64", "windows-2025-amd64"]
     }
     "staging" = {
       description = "Shared images built by the principal code branch in jenkins-infra/packer-images (ready to be tested)."
-      images      = ["ubuntu-22.04-amd64", "ubuntu-22.04-arm64", "ubuntu-26.04-amd64", "ubuntu-26.04-arm64", "windows-2025-amd64"]
+      images      = ["ubuntu-26.04-amd64", "ubuntu-26.04-arm64", "windows-2025-amd64"]
     }
     "prod" = {
       description = "Shared images built by the releases in jenkins-infra/packer-images (⚠️ Used in production.)."
-      images      = ["ubuntu-22.04-amd64", "ubuntu-22.04-arm64", "ubuntu-26.04-amd64", "ubuntu-26.04-arm64", "windows-2025-amd64"]
+      images      = ["ubuntu-26.04-amd64", "ubuntu-26.04-arm64", "windows-2025-amd64"]
     }
   }
 
   admin_public_ips = {
-    dduportal = ["90.52.60.117","92.159.182.205"],
+    dduportal = ["90.52.60.117", "92.159.182.205"],
     mwaite    = ["162.142.59.220"],
     hlemeur   = ["82.67.38.76"],
   }
